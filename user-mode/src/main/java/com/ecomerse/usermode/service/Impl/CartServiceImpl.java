@@ -97,9 +97,9 @@ public class CartServiceImpl implements CartService {
         List<GetCartResponse.CartItemResponse> itemResponse = cart.getCartItems().stream()
                 .map(item -> new GetCartResponse.CartItemResponse(
                         item.getProduct().getProductId(),
-                        item.getProduct().getName(),
+                        item.getProduct().getProductName(),
                         item.getQuantity(),
-                        item.getProduct().getProductStatus(),
+                        item.getProduct().getStatus(),
                         item.getProduct().getProductPrice(),
                         null)).toList();
 

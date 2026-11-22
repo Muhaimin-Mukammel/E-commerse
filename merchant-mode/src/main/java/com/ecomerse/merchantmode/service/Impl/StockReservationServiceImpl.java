@@ -11,14 +11,17 @@ import com.ecomerse.merchantmode.service.StockReservationService;
 import com.ecomerse.merchantmode.status.ReservationStatus;
 import org.springframework.http.HttpStatus;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
+@Service
 public class StockReservationServiceImpl implements StockReservationService {
 
     private static final Duration EXPIRATION_TIME = Duration.ofMinutes(20);
@@ -27,49 +30,53 @@ public class StockReservationServiceImpl implements StockReservationService {
     private final StockReservaionRepository stockReservationRepository;
     private final InventoryRepository inventoryRepository;
     private final ProductRepository productRepository;
+    private final TransactionTemplate transactionTemplate;
 
-    public StockReservationServiceImpl(StockReservaionRepository stockReservationRepository, InventoryRepository inventoryRepository, ProductRepository productRepository) {
+    public StockReservationServiceImpl(StockReservaionRepository stockReservationRepository, InventoryRepository inventoryRepository, ProductRepository productRepository, TransactionTemplate transactionTemplate) {
         this.stockReservationRepository = stockReservationRepository;
         this.inventoryRepository = inventoryRepository;
         this.productRepository = productRepository;
+        this.transactionTemplate = transactionTemplate;
     }
 
 
     @Override
-    @Transactional
     public ReservationResponse reserve(UUID productId, UUID clientId, Integer quantity) {
-        if(quantity <= 0 || quantity == null){
+        if(quantity == null || quantity <= 0 ){
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Quantity should be greater than 0");
         }
         Product product = productRepository.findById(productId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Product not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
 
         int attempt = 0;
         while (true) {
             try{
-                Inventory inventory = inventoryRepository.findByProductProductId(productId)
-                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Inventory not found"));
+                return transactionTemplate.execute(status -> {
+                    Inventory inventory = inventoryRepository.findByProductProductId(productId)
+                            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_ACCEPTABLE, "Inventory not found"));
 
-                inventory.reserve(quantity);
-                inventoryRepository.save(inventory);
+                    inventory.reserve(quantity);
+                    inventoryRepository.save(inventory);
 
-                Instant expiredAt = Instant.now().plus(EXPIRATION_TIME);
-                StockReservation reservation = new StockReservation(
-                        productId,
-                        product.getStore().getPublicStoreId(),
-                        clientId,
-                        quantity,
-                        expiredAt
-                );
+                    Instant expiredAt = Instant.now().plus(EXPIRATION_TIME);
+                    StockReservation reservation = new StockReservation(
+                            productId,
+                            product.getStore().getPublicStoreId(),
+                            clientId,
+                            quantity,
+                            expiredAt
+                    );
 
-                stockReservationRepository.save(reservation);
-                return mapToReservationResponse(reservation);
+                    stockReservationRepository.save(reservation);
+                    return mapToReservationResponse(reservation);
+                });
             } catch (ObjectOptimisticLockingFailureException e){
                 attempt++;
                 if(attempt >= MAX_RETRIES){
                     throw new ResponseStatusException(HttpStatus.CONFLICT,
                             "Could not reserve stock due to concurrent updates. Please try again.");
                 }
+                waitSleep();
             } catch (IllegalStateException e){
                 throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage());
             }
@@ -77,82 +84,121 @@ public class StockReservationServiceImpl implements StockReservationService {
     }
 
     @Override
-    @Transactional
     public void confirm(UUID reservationId, UUID orderId) {
-        StockReservation reservation = stockReservationRepository.findById(reservationId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Reservation not found"));
-
-        if(reservation.getReservationStatus() != ReservationStatus.ACTIVE){
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Reservation is not active.");
-        }
-
-        if(reservation.isExpired()){
-            expireSingle(reservation);
-            throw new ResponseStatusException(HttpStatus.GONE, "Reservation has expired.");
-        }
-
-        Inventory inventory = inventoryRepository.findByProductProductId(reservation.getProductId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Inventory not found"));
-
-        inventory.confirmReservation(reservation.getQuantity());
-        inventoryRepository.save(inventory);
-
-        reservation.confirm(orderId);
-        stockReservationRepository.save(reservation);
-    }
-
-    @Override
-    @Transactional
-    public void release(UUID reservationId) {
-        StockReservation reservation = stockReservationRepository.findById(reservationId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Reservation not found"));
-
-        if(reservation.getReservationStatus() != ReservationStatus.ACTIVE){
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Reservation is not active.");
-        }
-
-        Inventory inventory = inventoryRepository.findByProductProductId(reservation.getProductId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Inventory not found"));
-
-        inventory.releaseReservation(reservation.getQuantity());
-        inventoryRepository.save(inventory);
-
-        reservation.release();
-        stockReservationRepository.save(reservation);
-    }
-
-    @Override
-    @Transactional
-    public void expireOldReservations() {
-        List<StockReservation> expiredReservations = stockReservationRepository.findByReservationStatusAndExpiredAtBefore(ReservationStatus.EXPIRED, Instant.now());
-
-        for(StockReservation reservation : expiredReservations){
-            expireSingle(reservation);
-        }
-
-    }
-
-    private void expireSingle(StockReservation reservation){
-        if (reservation.getReservationStatus() != ReservationStatus.ACTIVE) {
-            return;
-        }
-        /*
-        .orElse(null) is used because throwing exception here is not Ideal
-         */
-        Inventory inventory = inventoryRepository.findByProductProductId(reservation.getProductId())
-                .orElse(null);
-
-        if (inventory != null) {
+        int attempt = 0;
+        while(true) {
             try {
-                inventory.releaseReservation(reservation.getQuantity());
-                inventoryRepository.save(inventory);
-            } catch (IllegalStateException ex) {
-                // waiting for logging
+                transactionTemplate.executeWithoutResult(status -> {
+                    StockReservation reservation = stockReservationRepository.findById(reservationId)
+                            .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Reservation not found"));
+
+                    if(reservation.getReservationStatus() != ReservationStatus.ACTIVE){
+                        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Reservation is not active.");
+                    }
+
+                    if(reservation.isExpired()){
+                        throw new ResponseStatusException(HttpStatus.NOT_ACCEPTABLE, "Reservation has expired.");
+                    }
+                    Inventory inventory = inventoryRepository.findByProductProductId(reservation.getProductId())
+                            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Inventory not found"));
+
+                    inventory.confirmReservation(reservation.getQuantity());
+                    inventoryRepository.save(inventory);
+
+                    reservation.confirm(orderId);
+                    stockReservationRepository.save(reservation);
+                });
+                return;
+            } catch (ObjectOptimisticLockingFailureException e) {
+                attempt++;
+                if(attempt >= MAX_RETRIES){
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "could not confirm reservation due to concurrent updates.");
+                }
+                waitSleep();
+            } catch (IllegalStateException e){
+                throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage());
             }
         }
+    }
 
-        reservation.expire();
-        stockReservationRepository.save(reservation);
+    @Override
+    public void release(UUID reservationId) {
+        int attempt = 0;
+        while (true){
+            try{
+                transactionTemplate.executeWithoutResult(status -> {
+                    StockReservation reservation = stockReservationRepository.findById(reservationId)
+                            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Reservation not found"));
+
+                    if(reservation.getReservationStatus() != ReservationStatus.ACTIVE){
+                        throw new ResponseStatusException(HttpStatus.NOT_ACCEPTABLE, "Reservation is not active.");
+                    }
+
+                    Inventory inventory = inventoryRepository.findByProductProductId(reservation.getProductId())
+                            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Inventory not found"));
+
+                    inventory.releaseReservation(reservation.getQuantity());
+                    inventoryRepository.save(inventory);
+
+                    reservation.release();
+                    stockReservationRepository.save(reservation);
+                });
+                return;
+            } catch (ObjectOptimisticLockingFailureException e){
+                attempt++;
+                if(attempt >= MAX_RETRIES){
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "Could not release reservation due to concurrent updates.");
+                }
+                waitSleep();
+            } catch (IllegalStateException e){
+                throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage());
+            }
+        }
+    }
+
+    @Override
+    public void expireOldReservations() {
+        List<StockReservation> expiredReservations = stockReservationRepository.findByReservationStatusAndExpiredAtBefore(ReservationStatus.ACTIVE, Instant.now());
+        for (StockReservation reservation : expiredReservations) {
+            expireSingle(reservation.getReservationId());
+        }
+    }
+
+    private void expireSingle(UUID reservationId){
+        int attempt = 0;
+        while(true) {
+            try {
+                transactionTemplate.executeWithoutResult(status -> {
+                    StockReservation reservation = stockReservationRepository.findById(reservationId)
+                            .orElse(null);
+
+                    if (reservation == null || reservation.getReservationStatus() != ReservationStatus.ACTIVE) {
+                        return;
+                    }
+
+                    Inventory inventory = inventoryRepository.findByProductProductId(reservation.getProductId())
+                            .orElse(null);
+
+                    if (inventory != null) {
+                        try {
+                            inventory.releaseReservation(reservation.getQuantity());
+                            inventoryRepository.save(inventory);
+                        } catch (IllegalStateException ex) {
+                            // waiting for logging
+                        }
+                    }
+                    reservation.expire();
+                    stockReservationRepository.save(reservation);
+                });
+                return;
+            } catch (ObjectOptimisticLockingFailureException e) {
+                attempt++;
+                if (attempt >= MAX_RETRIES) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "Could not release reservation due to concurrent updates.");
+                }
+                waitSleep();
+            }
+        }
     }
 
     private ReservationResponse mapToReservationResponse(StockReservation reservation) {
@@ -164,5 +210,13 @@ public class StockReservationServiceImpl implements StockReservationService {
                 reservation.getCreatedAt(),
                 reservation.getExpiredAt()
         );
+    }
+
+    private void waitSleep() {
+        try {
+            Thread.sleep(30 + ThreadLocalRandom.current().nextInt(50));
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+        }
     }
 }

@@ -134,7 +134,7 @@ public class ProductServiceImpl implements ProductService {
 
     private ProductResponse mapToResponse(Product product) {
         return new ProductResponse(
-                product.getProdcutId(),
+                product.getProductId(),
                 product.getProductName(),
                 product.getProductPrice(),
                 product.getStatus(),

@@ -44,8 +44,7 @@ public class Product {
     @Column(name = "lastModifiedBy", nullable = false)
     private String lastModifiedBy;
 
-    @Version
-    @Column(name = "raw_version", nullable = false)
+    @Column(name = "raw_version")
     private Integer raw_version;
 
     public Product() {}
@@ -57,12 +56,14 @@ public class Product {
         this.productPrice = productPrice;
         this.status = ProductStatus.ACTIVE;
         this.description = description;
+        this.raw_version = 1;
+        this.lastModifiedBy = "merchant-mode";
     }
 
-    public UUID getProdcutId() {
+    public UUID getProductId() {
         return productId;
     }
-    public void setProdcutId(UUID prodcutId) {
+    public void setProductId(UUID prodcutId) {
         this.productId = prodcutId;
     }
     public Store getStore() {

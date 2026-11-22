@@ -3,15 +3,13 @@ package com.ecomerse.usermode.entity;
 import com.ecomerse.usermode.entity.merchant_mirrors.Store;
 import com.ecomerse.usermode.status.ProductStatus;
 import jakarta.persistence.*;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
 @Entity
-@Table
+@Table(name = "product")
 public class Product {
     @Id
     @Column(name = "productId")
@@ -34,19 +32,16 @@ public class Product {
     @Column(name = "description", nullable = false)
     private String description;
 
-    @CreationTimestamp
     @Column(name = "createdAt")
     private Instant createdAt;
 
-    @UpdateTimestamp
     @Column(name = "updatedAt")
     private Instant updatedAt;
 
     @Column(name = "lastModifiedBy", nullable = false)
     private String lastModifiedBy;
 
-    @Version
-    @Column(name = "raw_version", nullable = false)
+    @Column(name = "raw_version")
     private Integer raw_version;
 
     public Product() {}
@@ -58,12 +53,14 @@ public class Product {
         this.productPrice = productPrice;
         this.status = ProductStatus.ACTIVE;
         this.description = description;
+        this.raw_version = 1;
+        this.lastModifiedBy = "user-mode";
     }
 
-    public UUID getProdcutId() {
+    public UUID getProductId() {
         return productId;
     }
-    public void setProdcutId(UUID prodcutId) {
+    public void setProductId(UUID prodcutId) {
         this.productId = prodcutId;
     }
     public Store getStore() {

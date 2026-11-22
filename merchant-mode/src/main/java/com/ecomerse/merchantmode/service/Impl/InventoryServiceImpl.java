@@ -111,7 +111,7 @@ public class InventoryServiceImpl implements InventoryService {
     private InventoryResponse mapToResponse(Inventory inventory) {
         return new InventoryResponse(
                 inventory.getInventoryId(),
-                inventory.getProduct().getProdcutId(),
+                inventory.getProduct().getProductId(),
                 inventory.getOnHand(),
                 inventory.getAvailable(),
                 inventory.getReserved(),

@@ -56,7 +56,7 @@ public class OrderServiceImpl implements OrderService {
             OrderItem oi = new OrderItem(
                     order,
                     p.getProductId(),
-                    p.getName(),
+                    p.getProductName(),
                     p.getProductPrice(),
                     cartItem.getQuantity()
             );
@@ -132,7 +132,7 @@ public class OrderServiceImpl implements OrderService {
             OrderItem orderItem1 = new OrderItem(
                     order,
                     product.getProductId(),
-                    product.getName(),
+                    product.getProductName(),
                     product.getProductPrice(),
                     quantity
             );
