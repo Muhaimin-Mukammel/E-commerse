@@ -13,7 +13,7 @@ import java.util.UUID;
 public class StockReservation {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID ReservationId;
+    private UUID reservationId;
 
     @Column(name = "productId", nullable = false)
     private UUID productId;
@@ -31,7 +31,7 @@ public class StockReservation {
     @Column(name = "reservationStatus",  nullable = false)
     private ReservationStatus reservationStatus;
 
-    @Column(name = "orderId",   nullable = false)
+    @Column(name = "orderId")
     private UUID orderId;
 
     @Column(name = "expiredAt",   nullable = false)
@@ -48,7 +48,7 @@ public class StockReservation {
     public StockReservation() {}
 
     public StockReservation(UUID productId, UUID publicStoreId, UUID clientId, Integer quantity, Instant expiredAt){
-        this.ReservationId = UUID.randomUUID();
+        this.reservationId = UUID.randomUUID();
         this.productId = productId;
         this.publicStoreId = publicStoreId;
         this.clientId = clientId;
@@ -88,28 +88,16 @@ public class StockReservation {
     }
 
     public UUID getReservationId() {
-        return ReservationId;
-    }
-    public void setReservationId(UUID reservationId) {
-        ReservationId = reservationId;
+        return reservationId;
     }
     public UUID getProductId() {
         return productId;
     }
-    public void setProductId(UUID productId) {
-        this.productId = productId;
-    }
     public UUID getPublicStoreId() {
         return publicStoreId;
     }
-    public void setPublicStoreId(UUID publicStoreId) {
-        this.publicStoreId = publicStoreId;
-    }
-    public UUID getUserId() {
+    public UUID getClientId() {
         return clientId;
-    }
-    public void setUserId(UUID clientId) {
-        this.clientId = clientId;
     }
     public Integer getQuantity() {
         return quantity;
@@ -125,9 +113,6 @@ public class StockReservation {
     }
     public UUID getOrderId() {
         return orderId;
-    }
-    public void setOrderId(UUID orderId) {
-        this.orderId = orderId;
     }
     public Instant getExpiredAt() {
         return expiredAt;

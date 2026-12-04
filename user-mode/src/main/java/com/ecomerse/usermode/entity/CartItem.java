@@ -34,21 +34,20 @@ public class CartItem {
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        if (!(o instanceof CartItem)) return false;
-        CartItem cartItem = (CartItem) o;
-        return Objects.equals(cartItemId, cartItem.cartItemId);
+        if (!(o instanceof CartItem other)) return false;
+        return cartItemId != null && Objects.equals(cartItemId, other.cartItemId);
     }
     @Override
     public int hashCode() {
-        return Objects.hash(cartItemId);
+        return getClass().hashCode();
     }
 
 
-    public Long getCart_item_id() {
+    public Long getCartItemId() {
         return cartItemId;
     }
-    public void setCart_item_id(Long cart_item_id) {
-        this.cartItemId = cart_item_id;
+    public void setCartItemId(Long cartItemId) {
+        this.cartItemId = cartItemId;
     }
     public Cart getCart() {
         return cart;

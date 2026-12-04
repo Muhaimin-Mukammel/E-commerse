@@ -44,13 +44,13 @@ public class OrderItem {
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        if (!(o instanceof OrderItem orderItem)) return false;
-        return Objects.equals(orderItemId, orderItem.orderItemId);
+        if (!(o instanceof OrderItem other)) return false;
+        return orderItemId != null && Objects.equals(orderItemId, other.orderItemId);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(orderItemId);
+        return getClass().hashCode();
     }
 
     public BigDecimal getLineTotal() {

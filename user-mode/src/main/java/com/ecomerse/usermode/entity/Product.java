@@ -47,7 +47,6 @@ public class Product {
     public Product() {}
 
     public Product(Store store, String productName, BigDecimal productPrice, String description) {
-        this.productId = UUID.randomUUID();
         this.store = store;
         this.productName = productName;
         this.productPrice = productPrice;

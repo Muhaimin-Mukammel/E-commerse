@@ -36,7 +36,7 @@ public class Inventory {
     private String lastModifiedBy;
 
     @Version
-    @Column(name = "raw_version", nullable = false)
+    @Column(name = "raw_version")
     private Integer raw_version;
 
     public Inventory() {}

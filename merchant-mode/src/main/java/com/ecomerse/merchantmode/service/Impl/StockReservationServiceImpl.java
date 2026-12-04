@@ -6,7 +6,7 @@ import com.ecomerse.merchantmode.entity.Product;
 import com.ecomerse.merchantmode.entity.StockReservation;
 import com.ecomerse.merchantmode.repository.InventoryRepository;
 import com.ecomerse.merchantmode.repository.ProductRepository;
-import com.ecomerse.merchantmode.repository.StockReservaionRepository;
+import com.ecomerse.merchantmode.repository.StockReservationRepository;
 import com.ecomerse.merchantmode.service.StockReservationService;
 import com.ecomerse.merchantmode.status.ReservationStatus;
 import org.springframework.http.HttpStatus;
@@ -27,12 +27,12 @@ public class StockReservationServiceImpl implements StockReservationService {
     private static final Duration EXPIRATION_TIME = Duration.ofMinutes(20);
     private static final int MAX_RETRIES = 3;
 
-    private final StockReservaionRepository stockReservationRepository;
+    private final StockReservationRepository stockReservationRepository;
     private final InventoryRepository inventoryRepository;
     private final ProductRepository productRepository;
     private final TransactionTemplate transactionTemplate;
 
-    public StockReservationServiceImpl(StockReservaionRepository stockReservationRepository, InventoryRepository inventoryRepository, ProductRepository productRepository, TransactionTemplate transactionTemplate) {
+    public StockReservationServiceImpl(StockReservationRepository stockReservationRepository, InventoryRepository inventoryRepository, ProductRepository productRepository, TransactionTemplate transactionTemplate) {
         this.stockReservationRepository = stockReservationRepository;
         this.inventoryRepository = inventoryRepository;
         this.productRepository = productRepository;

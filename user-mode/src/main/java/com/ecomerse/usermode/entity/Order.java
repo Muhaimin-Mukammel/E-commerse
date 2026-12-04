@@ -46,7 +46,7 @@ public class Order {
     public Order(Long cart_id, UUID user_id) {
         orderId = UUID.randomUUID();
         this.userId = user_id;
-        this.value = value;
+        this.value = BigDecimal.ZERO;
         this.createdAt = Instant.now();
         this.status = OrderStatus.NOT_CONFIRMED;
         this.cartId = cart_id;

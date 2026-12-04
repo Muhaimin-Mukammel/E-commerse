@@ -49,7 +49,7 @@ public class OrderServiceImpl implements OrderService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Order already exists");
         }
 
-        Order order = new Order(cart.getCart_id(), user_id);
+        Order order = new Order(cart.getCartId(), user_id);
 
         for(CartItem cartItem : cart.getCartItems()){
             Product p = cartItem.getProduct();

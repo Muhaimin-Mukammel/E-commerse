@@ -58,7 +58,7 @@ public class CartServiceImpl implements CartService {
 
         cartRepository.save(cart);
 
-        return new AddItemToCartResponse("Item Added to Cart Successfully", cart.getCart_id(), cart.getTotalValue());
+        return new AddItemToCartResponse("Item Added to Cart Successfully", cart.getCartId(), cart.getTotalValue());
     }
 
     @Transactional
@@ -81,7 +81,7 @@ public class CartServiceImpl implements CartService {
 
         cartRepository.save(cart);
 
-        return new RemoveItemFromCartResponse("Item Removed from Cart Successfully", cart.getCart_id(), cart.getTotalValue());
+        return new RemoveItemFromCartResponse("Item Removed from Cart Successfully", cart.getCartId(), cart.getTotalValue());
     }
 
     @Transactional(readOnly = true)
@@ -105,7 +105,7 @@ public class CartServiceImpl implements CartService {
 
         return new GetCartResponse(
                 "Successful",
-                cart.getCart_id(),
+                cart.getCartId(),
                 cart.getStatus(),
                 cart.getCreatedAt(),
                 cart.getUpdatedAt(),
@@ -123,7 +123,7 @@ public class CartServiceImpl implements CartService {
         if(cart != null) {
             return new CreateCartResponse(
                     "Cart already exists",
-                    cart.getCart_id(),
+                    cart.getCartId(),
                     cart.getStatus(),
                     cart.getUpdatedAt()
             );
@@ -134,7 +134,7 @@ public class CartServiceImpl implements CartService {
 
         return new CreateCartResponse(
                 "Cart created successfully",
-                newCart.getCart_id(),
+                newCart.getCartId(),
                 newCart.getStatus(),
                 newCart.getCreatedAt()
         );
@@ -151,7 +151,7 @@ public class CartServiceImpl implements CartService {
 
         cartRepository.save(cart);
 
-        return new ClearCartResponse("Cart cleared successfully", cart.getCart_id(), cart.getTotalValue());
+        return new ClearCartResponse("Cart cleared successfully", cart.getCartId(), cart.getTotalValue());
     }
 
     private void CalculateTotalPriceOfCart(Cart cart) {

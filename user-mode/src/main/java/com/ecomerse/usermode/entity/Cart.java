@@ -48,18 +48,6 @@ public class Cart {
         this.totalValue = BigDecimal.ZERO;
     }
 
-    public Long getCart_id() {
-        return cartId;
-    }
-    public void setCart_id(Long cartId) {
-        this.cartId = cartId;
-    }
-    public UUID getUser_id() {
-        return userId;
-    }
-    public void setUser_id(UUID userId) {
-        this.userId = userId;
-    }
     public CartStatus getStatus() {
         return status;
     }
